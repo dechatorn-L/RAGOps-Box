@@ -16,6 +16,5 @@ def health(response: Response):
     except psycopg.OperationalError as error:
         # The cause goes to the log only: it names hosts, and this endpoint is public
         logger.warning("Database is down: %s", error)
-        response.status_code = 503
         return {"database": "down"}
     return {"database": "up"}
