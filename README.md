@@ -1,6 +1,6 @@
 # RAGOps Box
 
-Answers questions about Thai law from a fixed set of PDFs and cites the page behind each answer. Work in progress: today only the API, its health check and the database run. Reading documents and search come next.
+Answers questions about Thai law from a fixed set of PDFs and cites the page behind each answer. Work in progress: today it splits the Labour Protection Act into sections with their page numbers, and the API has a health check. Search comes next.
 
 ## Start
 
@@ -18,6 +18,15 @@ This builds the API, starts it with PostgreSQL and pgvector, and returns once bo
 | Stopped | 503 | `{"database":"down"}` |
 
 `docker compose down` stops everything and keeps the data.
+
+## Print a section of the law
+
+```
+docker compose build test
+docker compose run --rm --no-deps test python -m app.passages corpus/labour-protection-act.pdf 41
+```
+
+This prints section 41 (maternity leave) with the PDF pages it is on. The PDFs and where they came from are listed in [corpus](corpus/README.md).
 
 ## Check a change
 
