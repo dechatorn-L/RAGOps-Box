@@ -44,9 +44,13 @@ def read_passages(pdf):
         stdout=subprocess.PIPE,
         encoding="utf-8",
     ).stdout
-    if not output.strip():
+    # Every page ends with a form feed, so nothing follows the last one
+    pages = output.split("\f")[:-1]
+    scanned = [str(n) for n, text in enumerate(pages, start=1) if not text.strip()]
+    if scanned:
         raise ValueError(
-            f"{pdf} has no text. It is probably a scan, and there is no OCR"
+            f"{pdf} has no text on page {', '.join(scanned)}. "
+            "It is probably a scan, and there is no OCR"
         )
     act, _, _ = FOOTNOTE_MARK.sub("", output).partition(END_OF_ACT)
     passages = []
@@ -69,6 +73,8 @@ def read_passages(pdf):
                     glue = " "
                 passage.text += glue + " ".join(line.split())
                 passage.last_page = page
+    if not passages:
+        raise ValueError(f"{pdf} has no section that starts with มาตรา")
     return passages
 
 

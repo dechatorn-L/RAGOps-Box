@@ -106,16 +106,42 @@ def test_repealed_sections_are_known(act):
     ]
 
 
-def test_a_pdf_without_text_is_refused_with_a_reason(tmp_path):
-    scan = tmp_path / "scan.pdf"
-    # One empty page. A scan looks the same to us: a page with a picture and no text
-    scan.write_bytes(
-        b"%PDF-1.4\n"
-        b"1 0 obj <</Type /Catalog /Pages 2 0 R>> endobj\n"
-        b"2 0 obj <</Type /Pages /Kids [3 0 R] /Count 1>> endobj\n"
-        b"3 0 obj <</Type /Page /Parent 2 0 R /MediaBox [0 0 595 842]>> endobj\n"
-        b"trailer <</Root 1 0 R>>\n"
-    )
+def write_pdf(path, *pages):
+    """Write a PDF with one line of text per page. None makes a page without text, like a scan."""
+    kids = " ".join(f"{3 + 2 * n} 0 R" for n in range(len(pages)))
+    objects = [
+        "<</Type /Catalog /Pages 2 0 R>>",
+        f"<</Type /Pages /Kids [{kids}] /Count {len(pages)}>>",
+    ]
+    font = "<</Font <</F <</Type /Font /Subtype /Type1 /BaseFont /Helvetica>>>>>>"
+    for n, text in enumerate(pages):
+        content = f"BT /F 12 Tf 100 400 Td ({text}) Tj ET" if text else ""
+        links = f"/Parent 2 0 R /Resources {font} /Contents {4 + 2 * n} 0 R"
+        objects += [
+            f"<</Type /Page /MediaBox [0 0 595 842] {links}>>",
+            f"<</Length {len(content)}>> stream\n{content}\nendstream",
+        ]
+    body = "\n".join(f"{n} 0 obj {o} endobj" for n, o in enumerate(objects, start=1))
+    path.write_text(f"%PDF-1.4\n{body}\ntrailer <</Root 1 0 R>>\n")
+    return path
 
-    with pytest.raises(ValueError, match="scan.pdf has no text"):
+
+def test_a_pdf_without_text_is_refused_with_a_reason(tmp_path):
+    scan = write_pdf(tmp_path / "scan.pdf", None)
+
+    with pytest.raises(ValueError, match=r"scan.pdf has no text on page 1\."):
         read_passages(scan)
+
+
+def test_a_scanned_page_among_normal_ones_is_refused_too(tmp_path):
+    mixed = write_pdf(tmp_path / "mixed.pdf", "text", None, "text")
+
+    with pytest.raises(ValueError, match=r"mixed.pdf has no text on page 2\."):
+        read_passages(mixed)
+
+
+def test_a_pdf_without_any_section_is_refused(tmp_path):
+    letter = write_pdf(tmp_path / "letter.pdf", "Dear reader")
+
+    with pytest.raises(ValueError, match="letter.pdf has no section"):
+        read_passages(letter)
