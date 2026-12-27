@@ -1,6 +1,6 @@
 # RAGOps Box
 
-Answers questions about Thai law from a fixed set of PDFs and cites the page behind each answer. Work in progress: today you can ask about the Labour Protection Act and get the 5 closest sections with their page numbers. Written answers come next.
+Answers questions about Thai law from a fixed set of PDFs and cites the page behind each answer. Work in progress: today it covers the Labour Protection Act. You can search it, or get a written answer with your own Gemini key.
 
 ## Start
 
@@ -49,6 +49,28 @@ Search compares the question with every section by meaning, using [multilingual-
 | RAM of the API | 577 MiB | `docker stats --no-stream` |
 | RAM of PostgreSQL | 72 MiB | same |
 
+## Ask a question
+
+A written answer needs your own Gemini key, which you can create for free in [Google AI Studio](https://aistudio.google.com/apikey). The model is fixed for now: `gemini-helium`.
+
+Open <http://localhost:8100/docs>, choose "Authorize" and paste the key. Then send the same question to `POST /ask`. The reply looks like this (shortened, and the wording of the answer varies):
+
+```json
+{
+  "answer": "ลาได้ไม่เกิน 120 วันต่อครรภ์",
+  "not_found": false,
+  "citations": [
+    {"document": "พระราชบัญญัติคุ้มครองแรงงาน พ.ศ. ๒๕๔๑", "section": "41", "first_page": 11, "last_page": 11}
+  ],
+  "passages": ["the 5 closest sections, the same as from /search"]
+}
+```
+
+- Gemini never sees a page number. It says which of the 5 passages it used, and the page comes from our search. A citation that matches none of them is dropped.
+- When no citation is left, or Gemini writes a page number into the text itself, `answer` is `null` and you still get the closest sections with their pages.
+- When the law does not cover the question, `answer` is `null` and `not_found` is `true`.
+- The key is used for that one request. Neither the key nor the question is stored or logged here, and we tell Google not to store the request. On the free tier, Google may still [use what you send to improve its products](https://aistudio.google.com/docs/terms#data-use-unpaid), so do not type anything private.
+
 ## Print a section of the law
 
 ```
@@ -60,7 +82,7 @@ This prints section 41 (maternity leave) with the PDF pages it is on. The PDFs a
 
 ## Check a change
 
-Every pull request runs these on GitHub's Arm runners. The tests use a real PostgreSQL.
+Every pull request runs these on GitHub's Arm runners. The tests use a real PostgreSQL and a fake Gemini ([tests/fake_llm.py](tests/fake_llm.py)), so they need no key.
 
 ```
 docker compose build test
