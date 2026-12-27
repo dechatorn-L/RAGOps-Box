@@ -6,7 +6,19 @@ The user communicates in Thai; reply in Thai unless asked otherwise. The user is
 
 ## Status
 
-Planned, no code yet. The stack is decided in `docs/adr/`, the terms are in `GLOSSARY.md`, and the spec and the phase 1 tickets are in Notion. Next step: `/implement` on the first ready ticket, in a fresh session.
+Phase 1 in progress. The stack is decided in `docs/adr/`, the terms are in `GLOSSARY.md`, and the spec and the phase 1 tickets are in Notion. Next step: `/implement` on the next ready ticket, in a fresh session.
+
+## Commands
+
+Everything runs in Docker, on Windows too, because `pdftotext` is only in the image (ADR 0005). CI runs the same commands on every pull request.
+
+| To | Run |
+|---|---|
+| Start the stack on http://localhost:8100 | `docker compose up --build --wait` |
+| Rebuild the test image after a change | `docker compose build test` |
+| Test, with a real PostgreSQL | `docker compose run --rm test` |
+| Lint | `docker compose run --rm --no-deps test ruff check .` |
+| Check formatting | `docker compose run --rm --no-deps test ruff format --check .` |
 
 ## Rules that do not bend
 

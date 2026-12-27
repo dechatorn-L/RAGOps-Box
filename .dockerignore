@@ -1,0 +1,7 @@
+# Allow list: only these files can reach an image, so .env and private notes cannot
+*
+!app/
+!tests/
+!pyproject.toml
+!uv.lock
+**/__pycache__/

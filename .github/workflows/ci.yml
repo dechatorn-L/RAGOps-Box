@@ -1,0 +1,35 @@
+name: CI
+
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    # Same kind of CPU as production (ADR 0006)
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build images
+        run: docker compose --profile test build
+
+      - name: Lint
+        run: |
+          docker compose run --rm --no-deps test ruff check .
+          docker compose run --rm --no-deps test ruff format --check .
+
+      - name: Test
+        run: docker compose run --rm test
+
+      - name: Start the stack
+        run: |
+          docker compose up --detach --wait
+          curl --fail --silent --show-error http://localhost:8100/health
+          docker compose exec -T api pdftotext -v
+
+      - name: Show logs
+        if: failure()
+        run: docker compose logs
