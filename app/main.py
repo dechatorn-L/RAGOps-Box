@@ -5,6 +5,8 @@ from typing import Annotated
 
 import psycopg
 from fastapi import FastAPI, HTTPException, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, StringConstraints
 
 from app import search
@@ -21,6 +23,14 @@ async def lifespan(app):
 app = FastAPI(title="RAGOps Box", lifespan=lifespan)
 
 
+@app.exception_handler(RequestValidationError)
+def refuse(request, error):
+    # The default reply repeats the input. When that cannot be encoded, the question ends
+    # up in the log
+    problems = [{"loc": e["loc"], "msg": e["msg"]} for e in error.errors()]
+    return JSONResponse({"detail": problems}, 422)
+
+
 @app.get("/health")
 def health(response: Response):
     try:
@@ -34,7 +44,10 @@ def health(response: Response):
 
 
 class Question(BaseModel):
-    question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+    # The model has its own limit in tokens, but counting them takes time on a huge text
+    question: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)
+    ]
 
 
 # POST, because the server and every proxy in front of it log the address of a GET

@@ -1,11 +1,31 @@
 import json
+import os
 import subprocess
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
+from uuid import uuid4
 
+import psycopg
 import pytest
 from fastapi.testclient import TestClient
+from psycopg.conninfo import make_conninfo
 
 from app.main import app
+
+
+@pytest.fixture(scope="module", autouse=True)
+def own_database():
+    """Keep the tests away from the data of a running stack, which is on the same server."""
+    server = os.environ["DATABASE_URL"]
+    name = f"test_{uuid4().hex}"
+    with (
+        psycopg.connect(server, autocommit=True) as db,
+        pytest.MonkeyPatch.context() as patch,
+    ):
+        db.execute(f"CREATE DATABASE {name}")
+        patch.setenv("DATABASE_URL", make_conninfo(server, dbname=name))
+        yield
+        db.execute(f"DROP DATABASE {name}")
 
 
 @pytest.fixture(scope="module")
@@ -57,7 +77,7 @@ def test_loading_the_law_again_creates_no_duplicates(client):
         assert ask(restarted, "ลาคลอดได้กี่วัน") == before
 
 
-@pytest.mark.parametrize("question", ["", "  ", "ลาคลอดได้กี่วัน " * 100])
+@pytest.mark.parametrize("question", ["", "  ", "ลาคลอดได้กี่วัน " * 100, "ก" * 2001])
 def test_a_question_that_is_empty_or_too_long_is_refused(client, question):
     response = client.post("/search", json={"question": question})
 
@@ -75,9 +95,16 @@ def test_the_question_never_reaches_the_log():
         for line in server.stdout:
             if "Application startup complete" in line:
                 break
-        body = json.dumps({"question": "marker-7f3a ลาคลอดได้กี่วัน"}).encode()
-        headers = {"Content-Type": "application/json"}
-        urlopen(Request("http://localhost:8001/search", body, headers)).close()
+
+        def send(question):
+            body = json.dumps({"question": question}).encode()
+            headers = {"Content-Type": "application/json"}
+            urlopen(Request("http://localhost:8001/search", body, headers)).close()
+
+        send("marker-7f3a ลาคลอดได้กี่วัน")
+        # Half of an emoji. Repeating it in the reply used to crash and log the question
+        with pytest.raises(HTTPError, match="422"):
+            send("marker-7f3a \ud83d")
     finally:
         server.terminate()
     log = server.communicate()[0]
