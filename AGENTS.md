@@ -56,7 +56,7 @@ When no skill fits, write `ไม่ใช้ skill: <เหตุผล>` inste
 | PDF extraction, Thai tokenizer, chunker, page citations | `tdd`: the failing PDF or sentence becomes a permanent test | |
 | Metric formulas (`Recall@K`, `MRR`) | `tdd`: expected values worked out by hand | |
 | API, database schema, module boundaries | `tdd` at the API; `codebase-design` when a boundary is unclear | `codebase-design` on small changes: nothing to design |
-| Tuning chunk size, search weights, reranker or prompt | No skill. Change one thing, run the evaluation, compare with the baseline | `tdd`: quality is a score, not pass or fail |
+| Tuning chunk size, search weights, reranker or prompt | No skill. Read `docs/experiments.md` first so nothing is tried twice. Change one thing, run the evaluation, compare with the baseline, then add a row even when it got worse: date, change, scores before and after, command, kept or dropped and why | `tdd`: quality is a score, not pass or fail |
 | Golden dataset | No skill. The user approves every question, answer and page | Any skill: an agent must not write and grade its own exam |
 | Choosing a model, library or cloud service | `research`: primary sources, saved as a cited note. Then an ADR through `domain-modeling` | |
 | Docker, Compose, GitHub Actions, Prometheus, Grafana, Terraform | `ponytail` only. Prove it by running it | `tdd`: config is checked by running it, not by unit tests |
