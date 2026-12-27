@@ -72,6 +72,8 @@ def test_a_wrong_citation_is_not_reported_as_not_found(client):
         "writes-an-ordinal-page-number",
         "writes-an-english-page-number",
         "writes-an-abbreviated-page-number",
+        "writes-a-page-number-after-a-colon",
+        "writes-pg",
     ],
 )
 def test_an_answer_that_names_a_page_itself_or_is_empty_is_not_shown(client, key):
@@ -87,6 +89,8 @@ def test_an_answer_that_names_a_page_itself_or_is_empty_is_not_shown(client, key
         ("writes-days-in-advance", "ต้องแจ้งล่วงหน้า 30 วัน"),
         ("writes-a-number-of-supervisors", "มีหัวหน้า 3 คน"),
         ("writes-a-number-of-duties", "นายจ้างมีหน้าที่ 3 ข้อ"),
+        ("writes-a-number-of-officials", "ต้องมีเจ้าหน้าที่ 2 คน"),
+        ("writes-hours-of-duty", "ปฏิบัติหน้าที่ 8 ชั่วโมง"),
     ],
 )
 def test_words_that_only_contain_the_thai_word_for_page_are_fine(client, key, answer):
@@ -112,7 +116,7 @@ def test_the_key_is_accepted_only_in_the_authorization_header(client, wrong_plac
     assert response.status_code == 401
 
 
-@pytest.mark.parametrize("key", ["breaks-the-schema", "not-ascii-é"])
+@pytest.mark.parametrize("key", ["breaks-the-schema", "sends-no-steps", "not-ascii-é"])
 def test_a_reply_that_cannot_be_used_is_an_error_of_the_llm(client, key):
     headers = {"Authorization": f"Bearer {key}".encode("latin-1")}
     response = client.post("/ask", json={"question": "ลาคลอดได้กี่วัน"}, headers=headers)

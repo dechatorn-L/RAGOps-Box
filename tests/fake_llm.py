@@ -27,9 +27,13 @@ MISBEHAVIOUR = {
     "writes-an-ordinal-page-number": lambda good: {"answer": "อยู่ในหน้าที่ 99"},
     "writes-an-english-page-number": lambda good: {"answer": "120 days, see Page 99"},
     "writes-an-abbreviated-page-number": lambda good: {"answer": "120 days (p. 99)"},
+    "writes-a-page-number-after-a-colon": lambda good: {"answer": "120 วัน (หน้า: 99)"},
+    "writes-pg": lambda good: {"answer": "120 days (pg. 99)"},
     "writes-days-in-advance": lambda good: {"answer": "ต้องแจ้งล่วงหน้า 30 วัน"},
     "writes-a-number-of-supervisors": lambda good: {"answer": "มีหัวหน้า 3 คน"},
     "writes-a-number-of-duties": lambda good: {"answer": "นายจ้างมีหน้าที่ 3 ข้อ"},
+    "writes-a-number-of-officials": lambda good: {"answer": "ต้องมีเจ้าหน้าที่ 2 คน"},
+    "writes-hours-of-duty": lambda good: {"answer": "ปฏิบัติหน้าที่ 8 ชั่วโมง"},
 }
 
 
@@ -52,6 +56,8 @@ def interactions(body: dict, x_goog_api_key: Annotated[str, Header()]):
     if body.get("store", True):
         # Gemini would accept this and keep the question for up to 55 days
         raise HTTPException(400, "Send store: false")
+    if x_goog_api_key == "sends-no-steps":
+        return {"status": "completed", "steps": None}
     good = answer(body["input"])
     change = MISBEHAVIOUR.get(x_goog_api_key, lambda good: {})
     reply = json.dumps(good | change(good))
