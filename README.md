@@ -53,7 +53,7 @@ Search compares the question with every section by meaning, using [multilingual-
 
 A written answer needs your own Gemini key, which you can create for free in [Google AI Studio](https://aistudio.google.com/apikey). The model is fixed for now: `gemini-helium`.
 
-Open <http://localhost:8100/docs>, choose "Authorize" and paste the key. Then send the same question to `POST /ask`. The reply looks like this (shortened, and the wording of the answer varies):
+Open <http://localhost:8100/docs>, choose "Authorize" and paste the key. Then send the same question to `POST /ask`. The reply has this shape. The answer in it is an example, not a recorded reply:
 
 ```json
 {
@@ -66,9 +66,9 @@ Open <http://localhost:8100/docs>, choose "Authorize" and paste the key. Then se
 }
 ```
 
-- Gemini never sees a page number. It says which of the 5 passages it used, and the page comes from our search. A citation that matches none of them is dropped.
-- When no citation is left, or Gemini writes a page number into the text itself, `answer` is `null` and you still get the closest sections with their pages.
-- When the law does not cover the question, `answer` is `null` and `not_found` is `true`.
+- Gemini never sees a page number. It says which of the 5 passages it used, and our search supplies the page. A citation that matches none of them is dropped.
+- If no citation is left, or the answer itself contains something like "page 99", `answer` is `null` and you still get the closest sections with their pages.
+- If the 5 passages do not answer the question, `answer` is `null` and `not_found` is `true`.
 - The key is used for that one request. Neither the key nor the question is stored or logged here, and we tell Google not to store the request. On the free tier, Google may still [use what you send to improve its products](https://aistudio.google.com/docs/terms#data-use-unpaid), so do not type anything private.
 
 ## Print a section of the law
