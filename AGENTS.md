@@ -15,6 +15,7 @@ Everything runs in Docker, on Windows too, because `pdftotext` is only in the im
 | To | Run |
 |---|---|
 | Start the stack on http://localhost:8100 | `docker compose up --build --wait` |
+| Search the law | `POST /search` with `{"question": "..."}`, or try it at http://localhost:8100/docs |
 | Rebuild the test image after a change | `docker compose build test` |
 | Print one section of the law | `docker compose run --rm --no-deps test python -m app.passages corpus/labour-protection-act.pdf 41` |
 | Test, with a real PostgreSQL | `docker compose run --rm test` |

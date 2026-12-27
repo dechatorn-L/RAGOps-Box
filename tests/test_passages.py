@@ -106,6 +106,21 @@ def test_repealed_sections_are_known(act):
     ]
 
 
+def test_a_long_section_is_split_between_paragraphs_and_each_part_knows_its_pages(act):
+    parts = act["5"].split(lambda text: len(text) <= 1500)
+
+    assert "\n".join(part.text for part in parts) == act["5"].text
+    assert all(len(part.text) <= 1500 for part in parts)
+    assert {part.section for part in parts} == {"5"}
+    # The definitions run from "นายจ้าง" on page 2 to "รัฐมนตรี" at the bottom of page 3
+    assert (parts[0].first_page, parts[0].last_page) == (2, 2)
+    assert (parts[-1].first_page, parts[-1].last_page) == (3, 3)
+
+
+def test_a_section_that_fits_stays_whole(act):
+    assert act["41"].split(lambda text: True) == [act["41"]]
+
+
 def write_pdf(path, *pages):
     """Write a PDF with one line of text per page. None makes a page without text, like a scan."""
     kids = " ".join(f"{3 + 2 * n} 0 R" for n in range(len(pages)))

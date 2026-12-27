@@ -26,15 +26,43 @@ THAI_LETTER = re.compile("[ก-ฮะ-ฺเ-ๅ็-๎]")
 
 
 @dataclass
-class Passage:
-    section: str
+class Paragraph:
     text: str
     first_page: int
     last_page: int
 
+
+@dataclass
+class Passage:
+    section: str
+    paragraphs: list[Paragraph]
+
+    @property
+    def text(self):
+        return "\n".join(paragraph.text for paragraph in self.paragraphs)
+
+    @property
+    def first_page(self):
+        return self.paragraphs[0].first_page
+
+    @property
+    def last_page(self):
+        return self.paragraphs[-1].last_page
+
     @property
     def repealed(self):
         return self.text == "(ยกเลิก)"
+
+    def split(self, fits):
+        """Cut between paragraphs into parts whose text fits. One paragraph is never cut."""
+        parts = [Passage(self.section, self.paragraphs[:1])]
+        for paragraph in self.paragraphs[1:]:
+            longer = Passage(self.section, [*parts[-1].paragraphs, paragraph])
+            if fits(longer.text):
+                parts[-1] = longer
+            else:
+                parts.append(Passage(self.section, [paragraph]))
+        return parts
 
 
 def read_passages(pdf):
@@ -59,20 +87,21 @@ def read_passages(pdf):
         for line in filter(str.strip, page_text.splitlines()):
             if heading := SECTION.match(line):
                 number = "/".join(str(int(part)) for part in heading[1].split("/"))
-                passages.append(Passage(number, heading[2], page, page))
+                passages.append(Passage(number, [Paragraph(heading[2], page, page)]))
                 between_sections = False
             elif CHAPTER.match(line):
                 between_sections = True
             elif not between_sections:
-                passage = passages[-1]
+                paragraphs = passages[-1].paragraphs
+                text = " ".join(line.split())
                 if line[0].isspace():
-                    glue = "\n"
-                elif THAI_LETTER.match(passage.text[-1:]) and THAI_LETTER.match(line):
-                    glue = ""
+                    paragraphs.append(Paragraph(text, page, page))
                 else:
-                    glue = " "
-                passage.text += glue + " ".join(line.split())
-                passage.last_page = page
+                    last = paragraphs[-1]
+                    is_thai = THAI_LETTER.match
+                    glue = "" if is_thai(last.text[-1:]) and is_thai(text) else " "
+                    last.text += glue + text
+                    last.last_page = page
     if not passages:
         raise ValueError(f"{pdf} has no section that starts with มาตรา")
     return passages
