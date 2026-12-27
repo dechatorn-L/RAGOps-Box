@@ -6,7 +6,7 @@ The user communicates in Thai; reply in Thai unless asked otherwise. The user is
 
 ## Status
 
-Planned, no code yet. The stack is decided in `docs/adr/`, the terms are in `GLOSSARY.md`, and the spec and the phase 1 tickets are in Notion. Next step: `/implement` on the first ready ticket, in a fresh session. Later phases get their tickets with `/to-tickets` when the phase before is done.
+Planned, no code yet. The stack is decided in `docs/adr/`, the terms are in `GLOSSARY.md`, and the spec and the phase 1 tickets are in Notion. Next step: `/implement` on the first ready ticket, in a fresh session.
 
 ## Rules that do not bend
 
@@ -27,6 +27,10 @@ Before any task bigger than a question or a one-line fix, tell the user in Thai:
 
 When no skill fits, write `ไม่ใช้ skill: <เหตุผล>` instead of the first two lines. Then carry on, unless the task is ambiguous or hard to undo: in that case ask first.
 
+Naming a skill is not using it. Call each one with the Skill tool before the work it covers, and announce again when the kind of work changes. If a skill and this file disagree, this file wins.
+
+End the task by telling the user which skills ran, what was checked, and what was updated from "Keep everything in step" below.
+
 ## Workflow
 
 [mattpocock/skills](https://github.com/mattpocock/skills) runs the project. The user types the steps marked `/`: suggest the next one, do not start it yourself.
@@ -40,12 +44,34 @@ When no skill fits, write `ไม่ใช้ skill: <เหตุผล>` inste
 
 **Build, one ticket per fresh session**
 
-1. Take the next ready ticket from Notion and claim it. No skill: the steps are in `docs/agents/issue-tracker.md`.
-2. Branch from `main`, then `/implement` with the skills in the table below.
-3. Run the checks. If retrieval, chunking, prompts or models changed, run the evaluation too and compare with the baseline.
-4. Built-in `code-review` on the diff, then fix what is real.
-5. `pr` writes the PR body, with eval numbers before and after. The user merges once the gate is green.
-6. Set the ticket to Done in Notion with the PR link and the result.
+Work in the main checkout, not a worktree: `.env`, `docs/agents/` and `.claude/skills/` are git-ignored, so a worktree has no Notion access and no project skills.
+
+The user types `/implement` with the ticket title. Then, in this order:
+
+1. In Notion, close any earlier ticket whose PR has been merged, then claim this one. No skill: the steps are in `docs/agents/issue-tracker.md`.
+2. Branch from an up-to-date `main`. `/implement` commits to the current branch, so never start it on `main`.
+3. Build with the skills in the table below. The test points in the spec are already agreed, so `tdd` asks again only about a new one.
+4. Run the checks. If retrieval, chunking, prompts or models changed, run the evaluation too and compare with the baseline.
+5. Built-in `code-review` on the diff, then fix what is real.
+6. Update what the change touched: see "Keep everything in step".
+7. Stop and report. When the user says so, push and open the PR. `pr` writes the body, with eval numbers before and after. Name the ticket by its title and never link to Notion: the repo is public.
+8. The user merges once the gate is green, or tells you to. Then close the ticket in Notion with the PR link and the result.
+
+**In the last ticket of a phase**: also update Status above, in the same PR, and report what was measured. After the merge, tick the phase on the project card in Notion and suggest `/to-tickets` for the next phase.
+
+## Keep everything in step
+
+Do this in the same task as the change, not later.
+
+| When this changes | Update |
+|---|---|
+| A ticket is claimed, meets a criterion, gets a PR, gets stuck or is merged | The ticket in Notion |
+| What gets built, or how | After the user agrees: the spec in Notion and every open ticket it affects |
+| A hard-to-reverse choice, or one that contradicts an ADR | After the user agrees: an ADR, through `domain-modeling` |
+| The meaning of a term, or a new one | `GLOSSARY.md`, through `domain-modeling` |
+| A command to start, test or check | `README.md` and this file |
+| A tuning run | `docs/experiments.md`, created with the first run |
+| Work that does not belong to the ticket | Nothing in the code. Suggest a new ticket to the user |
 
 ## Skill for each kind of work
 
@@ -53,6 +79,7 @@ When no skill fits, write `ไม่ใช้ skill: <เหตุผล>` inste
 
 | Work | Use, and for what | Do not use, and why |
 |---|---|---|
+| Reviewing a spec, a plan or these rules | `scrutinize`: is there a simpler way, and does it hold end to end? | Built-in `code-review`: it reads code diffs |
 | PDF extraction, Thai tokenizer, chunker, page citations | `tdd`: the failing PDF or sentence becomes a permanent test | |
 | Metric formulas (`Recall@K`, `MRR`) | `tdd`: expected values worked out by hand | |
 | API, database schema, module boundaries | `tdd` at the API; `codebase-design` when a boundary is unclear | `codebase-design` on small changes: nothing to design |
