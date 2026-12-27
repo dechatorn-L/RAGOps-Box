@@ -6,7 +6,7 @@ The user communicates in Thai; reply in Thai unless asked otherwise. The user is
 
 ## Status
 
-Planning. No code and no stack decision yet. Do not scaffold before there is an agreed spec. Next step: `/grill-with-docs`.
+Planned, no code yet. The stack is decided in `docs/adr/`, the terms are in `GLOSSARY.md`, and the spec and the phase 1 tickets are in Notion. Next step: `/implement` on the first ready ticket, in a fresh session. Later phases get their tickets with `/to-tickets` when the phase before is done.
 
 ## Rules that do not bend
 
