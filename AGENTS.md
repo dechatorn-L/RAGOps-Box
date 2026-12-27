@@ -16,6 +16,7 @@ Everything runs in Docker, on Windows too, because `pdftotext` is only in the im
 |---|---|
 | Start the stack on http://localhost:8100 | `docker compose up --build --wait` |
 | Rebuild the test image after a change | `docker compose build test` |
+| Print one section of the law | `docker compose run --rm --no-deps test python -m app.passages corpus/labour-protection-act.pdf 41` |
 | Test, with a real PostgreSQL | `docker compose run --rm test` |
 | Lint | `docker compose run --rm --no-deps test ruff check .` |
 | Check formatting | `docker compose run --rm --no-deps test ruff format --check .` |
