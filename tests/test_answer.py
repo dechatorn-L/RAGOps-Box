@@ -1,6 +1,5 @@
 import json
 import os
-from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 import psycopg
@@ -10,7 +9,7 @@ from tests.conftest import serve
 
 
 def ask(client, question, key="any-key"):
-    headers = {"Authorization": f"Bearer {key}"}
+    headers = {"Authorization": f"Bearer {key}".encode("latin-1")}
     response = client.post("/ask", json={"question": question}, headers=headers)
     assert response.status_code == 200
     return response.json()
@@ -132,27 +131,64 @@ def test_the_key_is_accepted_only_in_the_authorization_header(client, wrong_plac
     assert response.status_code == 401
 
 
-@pytest.mark.parametrize("key", ["breaks-the-schema", "sends-no-steps", "not-ascii-é"])
-def test_a_reply_that_cannot_be_used_is_an_error_of_the_llm(client, key):
-    headers = {"Authorization": f"Bearer {key}".encode("latin-1")}
-    response = client.post("/ask", json={"question": "ลาคลอดได้กี่วัน"}, headers=headers)
+@pytest.mark.parametrize(
+    ("key", "code", "advice"),
+    [
+        ("is-a-wrong-key", "key_rejected", "Check the key"),
+        ("is-an-expired-key", "key_rejected", "Check the key"),
+        ("is-a-blocked-key", "key_rejected", "Check the key"),
+        ("not-ascii-é", "key_rejected", "Check the key"),
+        ("has-no-quota-left", "quota_used_up", "quota of this key is used up"),
+        ("has-no-credit-left", "quota_used_up", "quota of this key is used up"),
+        ("finds-gemini-broken", "provider_down", "Gemini has a problem"),
+        ("finds-gemini-overloaded", "provider_down", "Gemini has a problem"),
+        ("waits-too-long", "too_slow", "Try again"),
+        ("breaks-the-schema", "no_usable_answer", "Try again"),
+        ("sends-no-steps", "no_usable_answer", "Try again"),
+        # Our own mistake, so it must not send the Visitor off to check the key
+        ("sends-a-bad-request", "no_usable_answer", "Try again"),
+    ],
+)
+def test_when_the_llm_fails_the_search_results_stay_and_the_cause_is_named(
+    client, key, code, advice
+):
+    found = client.post("/search", json={"question": "ลาคลอดได้กี่วัน"}).json()
+    reply = ask(client, "ลาคลอดได้กี่วัน", key)
 
-    assert response.status_code == 502
-    assert response.json() == {"detail": "Gemini did not return a usable answer"}
+    assert reply["passages"] == found["passages"]
+    assert len(reply["passages"]) == 5
+    assert reply["answer"] is None
+    assert reply["citations"] == []
+    # The law may well cover the question
+    assert reply["not_found"] is False
+    assert reply["error"]["code"] == code
+    assert advice in reply["error"]["message"]
 
 
-def test_an_unreachable_llm_is_an_error_of_the_llm(client, monkeypatch):
+def test_an_unreachable_llm_is_a_problem_of_the_provider(client, monkeypatch):
     # Nothing listens on port 1, so the connection is really refused
     monkeypatch.setenv("GEMINI_URL", "http://localhost:1")
-    headers = {"Authorization": "Bearer any-key"}
-    response = client.post("/ask", json={"question": "ลาคลอดได้กี่วัน"}, headers=headers)
+    reply = ask(client, "ลาคลอดได้กี่วัน")
 
-    assert response.status_code == 502
+    assert reply["error"]["code"] == "provider_down"
+    assert len(reply["passages"]) == 5
+
+
+def test_an_answer_comes_without_an_error(client):
+    assert ask(client, "ลาคลอดได้กี่วัน")["error"] is None
 
 
 def test_the_key_and_the_question_reach_neither_the_log_nor_the_database(
     own_database, fake_llm
 ):
+    failing = [
+        "is-a-wrong-key",
+        "has-no-quota-left",
+        "finds-gemini-overloaded",
+        "waits-too-long",
+        "breaks-the-schema",
+        "marker-7f3a-é",
+    ]
     with serve("app.main:app", 8001) as server:
 
         def send(key):
@@ -168,15 +204,18 @@ def test_the_key_and_the_question_reach_neither_the_log_nor_the_database(
 
         assert "120 วัน" in send("marker-7f3a")
         # Errors like to repeat what caused them
-        for key in ("breaks-the-schema", "marker-7f3a-é"):
-            with pytest.raises(HTTPError, match="502") as error:
-                send(key)
-            assert "marker-7f3a" not in error.value.read().decode()
+        for key in failing:
+            reply = send(key)
+            assert '"error":{"code":' in reply
+            assert key not in reply
+            assert "marker-7f3a" not in reply
     log = server.communicate()[0]
 
-    assert log.count("POST /ask") == 3
+    assert log.count("POST /ask") == 1 + len(failing)
+    assert log.count("Gemini failed: ") == len(failing)
     assert "Gemini failed: ValidationError" in log
     assert "marker-7f3a" not in log
+    assert not [key for key in failing if key in log]
     with psycopg.connect(os.environ["DATABASE_URL"]) as db:
         tables = db.execute(
             "SELECT tablename FROM pg_tables WHERE schemaname = 'public'"

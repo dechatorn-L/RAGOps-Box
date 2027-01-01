@@ -84,6 +84,6 @@ The body is `{"error": {"code": "...", "message": "..."}}`. [API errors](https:/
 
 ## Open points
 
-1. **A 503 still happens**, in 5 of 98 requests. The app has to stay useful without the LLM.
+1. **A 503 still happens**, in 5 of 98 requests. `/ask` then returns the search results and the cause.
 2. **The free quota is not published.** Google shows it only in AI Studio. At one request every 1.3 seconds, the 19th got a 429.
 3. **Terms to settle before the site is public (phase 5).** An app must not be directed at people under 18, and users in the EEA, Switzerland and the UK may only be served through the paid tier. [Terms](https://aistudio.google.com/docs/terms#use-restrictions)

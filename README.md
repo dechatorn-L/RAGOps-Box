@@ -7,6 +7,8 @@ Answers questions about Thai law from a fixed set of PDFs and cites the page beh
 You need [Docker](https://docs.docker.com/get-started/get-docker/) with Compose.
 
 ```
+git clone https://github.com/dechatorn-L/RAGOps-Box.git
+cd RAGOps-Box
 docker compose up --build --wait
 ```
 
@@ -62,7 +64,8 @@ Open <http://localhost:8100/docs>, choose "Authorize" and paste the key. Then se
   "citations": [
     {"document": "พระราชบัญญัติคุ้มครองแรงงาน พ.ศ. ๒๕๔๑", "section": "41", "first_page": 11, "last_page": 11}
   ],
-  "passages": ["the 5 closest sections, the same as from /search"]
+  "passages": ["the 5 closest sections, the same as from /search"],
+  "error": null
 }
 ```
 
@@ -70,6 +73,18 @@ Open <http://localhost:8100/docs>, choose "Authorize" and paste the key. Then se
 - If no citation is left, or the answer itself contains something like "page 99", `answer` is `null` and you still get the closest sections with their pages.
 - If the 5 passages do not answer the question, `answer` is `null` and `not_found` is `true`.
 - The key is used for that one request. Neither the key nor the question is stored or logged here, and we tell Google not to store the request. On the free tier, Google may still [use what you send to improve its products](https://aistudio.google.com/docs/terms#data-use-unpaid), so do not type anything private.
+
+When Gemini fails, you still get the 5 closest sections with their pages. `answer` is `null`, and `error` has a `message` that says what to do and one of these codes:
+
+| `error.code` | What happened | What to do |
+|---|---|---|
+| `key_rejected` | The key is wrong, deleted or blocked | Check the key in Google AI Studio |
+| `quota_used_up` | The key sent too many requests, or its daily quota or credit is used up | Wait a minute, or until midnight Pacific time. On a paid key, check the credit |
+| `provider_down` | Gemini has a problem, is overloaded or cannot be reached | Try again in a few minutes |
+| `too_slow` | Gemini sent nothing for 30 seconds, so we stopped waiting | Try again |
+| `no_usable_answer` | Gemini replied with something we cannot use | Try again |
+
+The status is still 200, because the search worked. A 5xx means a problem on our side.
 
 ## Print a section of the law
 
