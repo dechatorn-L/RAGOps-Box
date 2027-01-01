@@ -16,6 +16,7 @@ Everything runs in Docker, on Windows too, because `pdftotext` is only in the im
 |---|---|
 | Start the stack on http://localhost:8100 | `docker compose up --build --wait` |
 | Search the law | `POST /search` with `{"question": "..."}`, or try it at http://localhost:8100/docs |
+| Get a written answer | `POST /ask` with the same body and `Authorization: Bearer <Gemini key>`. The user enters the key at http://localhost:8100/docs, never an agent |
 | Rebuild the test image after a change | `docker compose build test` |
 | Print one section of the law | `docker compose run --rm --no-deps test python -m app.passages corpus/labour-protection-act.pdf 41` |
 | Test, with a real PostgreSQL | `docker compose run --rm test` |

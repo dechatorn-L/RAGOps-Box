@@ -3,13 +3,16 @@ import os
 from contextlib import asynccontextmanager
 from typing import Annotated
 
+import httpx2
 import psycopg
-from fastapi import FastAPI, HTTPException, Response
+from fastapi import Depends, FastAPI, HTTPException, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, StringConstraints
 
 from app import search
+from app.answer import answer
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -57,3 +60,20 @@ def search_passages(body: Question):
         return {"passages": search.search(body.question)}
     except ValueError as error:
         raise HTTPException(422, str(error)) from error
+
+
+# Only in this header, because Caddy hides it in its access log (ADR 0003)
+VisitorKey = Annotated[HTTPAuthorizationCredentials, Depends(HTTPBearer())]
+
+
+@app.post("/ask")
+def ask(body: Question, key: VisitorKey):
+    passages = search_passages(body)["passages"]
+    try:
+        return answer(body.question, passages, key.credentials)
+    except (httpx2.HTTPError, ValueError) as error:
+        # Only the status or the kind of error: the message can repeat the answer or the key
+        has_status = isinstance(error, httpx2.HTTPStatusError)
+        cause = error.response.status_code if has_status else type(error).__name__
+        logger.warning("Gemini failed: %s", cause)
+        raise HTTPException(502, "Gemini did not return a usable answer") from error

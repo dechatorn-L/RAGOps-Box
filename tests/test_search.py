@@ -1,38 +1,12 @@
 import json
-import os
-import subprocess
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
-from uuid import uuid4
 
-import psycopg
 import pytest
 from fastapi.testclient import TestClient
-from psycopg.conninfo import make_conninfo
 
 from app.main import app
-
-
-@pytest.fixture(scope="module", autouse=True)
-def own_database():
-    """Keep the tests away from the data of a running stack, which is on the same server."""
-    server = os.environ["DATABASE_URL"]
-    name = f"test_{uuid4().hex}"
-    with (
-        psycopg.connect(server, autocommit=True) as db,
-        pytest.MonkeyPatch.context() as patch,
-    ):
-        db.execute(f"CREATE DATABASE {name}")
-        patch.setenv("DATABASE_URL", make_conninfo(server, dbname=name))
-        yield
-        db.execute(f"DROP DATABASE {name}")
-
-
-@pytest.fixture(scope="module")
-def client():
-    # Starting the app loads the law into the database
-    with TestClient(app) as client:
-        yield client
+from tests.conftest import serve
 
 
 def ask(client, question):
@@ -84,17 +58,8 @@ def test_a_question_that_is_empty_or_too_long_is_refused(client, question):
     assert response.status_code == 422
 
 
-def test_the_question_never_reaches_the_log():
-    server = subprocess.Popen(
-        ["uvicorn", "app.main:app", "--port", "8001"],
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        text=True,
-    )
-    try:
-        for line in server.stdout:
-            if "Application startup complete" in line:
-                break
+def test_the_question_never_reaches_the_log(own_database):
+    with serve("app.main:app", 8001) as server:
 
         def send(question):
             body = json.dumps({"question": question}).encode()
@@ -105,8 +70,6 @@ def test_the_question_never_reaches_the_log():
         # Half of an emoji. Repeating it in the reply used to crash and log the question
         with pytest.raises(HTTPError, match="422"):
             send("marker-7f3a \ud83d")
-    finally:
-        server.terminate()
     log = server.communicate()[0]
 
     assert "/search" in log
