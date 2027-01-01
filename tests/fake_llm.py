@@ -29,10 +29,15 @@ MISBEHAVIOUR = {
     "writes-an-abbreviated-page-number": lambda good: {"answer": "120 days (p. 99)"},
     "writes-a-page-number-after-a-colon": lambda good: {"answer": "120 วัน (หน้า: 99)"},
     "writes-pg": lambda good: {"answer": "120 days (pg. 99)"},
+    "writes-a-page-number-after-years": lambda good: {"answer": "ทำงาน 3 ปีหน้า 99"},
     "writes-days-in-advance": lambda good: {"answer": "ต้องแจ้งล่วงหน้า 30 วัน"},
     "writes-a-number-of-supervisors": lambda good: {"answer": "มีหัวหน้า 3 คน"},
     "writes-a-number-of-duties": lambda good: {"answer": "นายจ้างมีหน้าที่ 3 ข้อ"},
     "writes-a-number-of-officials": lambda good: {"answer": "ต้องมีเจ้าหน้าที่ 2 คน"},
+    "writes-days-next-year": lambda good: {"answer": "ใช้ในปีหน้า 6 วัน"},
+    "writes-days-next-month": lambda good: {"answer": "ลาเดือนหน้า 2 วัน"},
+    "writes-days-next-week": lambda good: {"answer": "ลาสัปดาห์หน้า 1 วัน"},
+    "writes-steps-of-progress": lambda good: {"answer": "ก้าวหน้า 2 ขั้น"},
     "writes-hours-of-duty": lambda good: {"answer": "ปฏิบัติหน้าที่ 8 ชั่วโมง"},
 }
 

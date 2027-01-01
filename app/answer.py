@@ -27,9 +27,11 @@ next to it.
 
 
 # The model never sees a Page, so any page number in its text is made up. หน้า is also the end
-# of other words, such as ล่วงหน้า 30 วัน (30 days in advance), and หน้าที่ mostly means duty
+# of other words, such as ล่วงหน้า 30 วัน (30 days in advance), and หน้าที่ mostly means duty.
+# ปีหน้า is next year, but in 3 ปีหน้า 99 the number before it makes it 3 years, page 99
 PAGE_NUMBER = re.compile(
-    r"(?<!ล่วง)(?<!หัว)(?<!ข้าง)(?<!นาย)หน้า[\s:.]*\d"
+    r"(?<!ล่วง)(?<!หัว)(?<!ข้าง)(?<!นาย)(?<!ก้าว)(?<!ปี)(?<!เดือน)(?<!สัปดาห์)หน้า[\s:.]*\d"
+    r"|\d\s*(ปี|เดือน|สัปดาห์)หน้า[\s:.]*\d"
     r"|(^|[^ก-๎]|ใน|ดู|อยู่|ที่)หน้าที่[\s:.]*\d"
     r"|\b(pages?|pg|pp?\.)[\s:.]*\d",
     re.IGNORECASE,

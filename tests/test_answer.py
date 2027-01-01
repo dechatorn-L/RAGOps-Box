@@ -85,6 +85,7 @@ def test_a_wrong_citation_is_not_reported_as_not_found(client):
         "writes-an-abbreviated-page-number",
         "writes-a-page-number-after-a-colon",
         "writes-pg",
+        "writes-a-page-number-after-years",
     ],
 )
 def test_an_answer_that_names_a_page_itself_or_is_empty_is_not_shown(client, key):
@@ -101,6 +102,10 @@ def test_an_answer_that_names_a_page_itself_or_is_empty_is_not_shown(client, key
         ("writes-a-number-of-supervisors", "มีหัวหน้า 3 คน"),
         ("writes-a-number-of-duties", "นายจ้างมีหน้าที่ 3 ข้อ"),
         ("writes-a-number-of-officials", "ต้องมีเจ้าหน้าที่ 2 คน"),
+        ("writes-days-next-year", "ใช้ในปีหน้า 6 วัน"),
+        ("writes-days-next-month", "ลาเดือนหน้า 2 วัน"),
+        ("writes-days-next-week", "ลาสัปดาห์หน้า 1 วัน"),
+        ("writes-steps-of-progress", "ก้าวหน้า 2 ขั้น"),
         ("writes-hours-of-duty", "ปฏิบัติหน้าที่ 8 ชั่วโมง"),
     ],
 )
