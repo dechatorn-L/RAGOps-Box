@@ -6,7 +6,7 @@ from pydantic import BaseModel
 
 # There is no Qualified Model yet, so the model is fixed. Why this one, and where the facts
 # about the API come from: docs/research/gemini-api.md
-MODEL = "gemini-helium"
+MODEL = "gemini-3.5-flash-lite"
 GEMINI_URL = "https://generativelanguage.googleapis.com"
 
 # The model sees the number of each Passage, never its Page. It cannot misquote what it does
@@ -47,6 +47,9 @@ def ask_gemini(question, passages, key):
         f"[{number}] {passage['document']} มาตรา {passage['section']}\n{passage['text']}"
         for number, passage in enumerate(passages, start=1)
     ]
+    # Without this line the model often answers in Thai, the language of the passages
+    thai = re.search("[ก-๎]", question)
+    language = "Thai" if thai else "the language of the question, which is not Thai"
     response = httpx2.post(
         f"{os.environ.get('GEMINI_URL', GEMINI_URL)}/v1/interactions",
         headers={"x-goog-api-key": key},
@@ -55,7 +58,9 @@ def ask_gemini(question, passages, key):
             # Without this, Google keeps the question for 1 to 55 days
             "store": False,
             "system_instruction": INSTRUCTION,
-            "input": "\n\n".join([*numbered, f"Question: {question}"]),
+            "input": "\n\n".join(
+                [*numbered, f"Question: {question}\nWrite the answer in {language}."]
+            ),
             "generation_config": {"thinking_level": "low"},
             "response_format": {
                 "type": "text",

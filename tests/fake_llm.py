@@ -38,14 +38,18 @@ MISBEHAVIOUR = {
 
 
 def answer(prompt):
-    """Answer like a good model, one that only knows about maternity leave."""
+    """Answer like a good model, one that only knows about maternity leave.
+
+    Like the real one, it copies the Thai of the passages unless the last line forbids it.
+    """
+    english = "not Thai" in prompt.splitlines()[-1]
     for number, passage in re.findall(
         r"^\[(\d+)\] (.*?)(?=^\[|\Z)", prompt, re.MULTILINE | re.DOTALL
     ):
         if "หนึ่งร้อยยี่สิบวัน" in passage:
             return {
                 "not_found": False,
-                "answer": "ลาได้ 120 วัน",
+                "answer": "You can take 120 days" if english else "ลาได้ 120 วัน",
                 "citations": [int(number)],
             }
     return {"not_found": True, "answer": "", "citations": []}

@@ -31,6 +31,17 @@ def test_an_answer_cites_the_page_of_the_passage_it_came_from(client):
     assert len(reply["passages"]) == 5
 
 
+@pytest.mark.parametrize(
+    ("question", "answer"),
+    [
+        ("How many days of maternity leave can I take?", "You can take 120 days"),
+        ("maternity leave ลาคลอดได้กี่วัน", "ลาได้ 120 วัน"),
+    ],
+)
+def test_the_answer_is_in_the_language_of_the_question(client, question, answer):
+    assert ask(client, question)["answer"] == answer
+
+
 def test_a_cited_page_that_search_did_not_find_is_not_shown(client):
     good = ask(client, "ลาคลอดได้กี่วัน")
     reply = ask(client, "ลาคลอดได้กี่วัน", key="also-cites-a-wrong-page")

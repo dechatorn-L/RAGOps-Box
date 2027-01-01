@@ -1,10 +1,11 @@
 # Calling Gemini: model, request and what Google does with the question
 
-Checked on 2026-12-28. Every page below is Google's own documentation, read on that date. Only the error for a wrong key was tried. Nothing was tried with a real key yet.
+Every page below is Google's own documentation, read on 2026-12-28. Deprecations and Pricing were read again on 2027-01-02. The measurements used a real key on the free tier, on both dates.
 
 ## Summary
 
-- **Model: `gemini-helium`.** It is generally available, works on the free tier and supports structured output. This is the fixed model for phase 1, not a Qualified Model. Phase 3 measures and compares models.
+- **Model: `gemini-3.5-flash-lite`.** It works on the free tier, supports structured output and answers in seconds. The first choice, `gemini-helium`, failed in half of our requests. This is the fixed model for phase 1, not a Qualified Model. Phase 3 measures and compares models.
+- **Name the language of the answer in every request.** Told only to use the language of the question, this model answers English questions in Thai.
 - **API: Interactions, version `v1`.** Google calls `generateContent` legacy, and `v1` gets no breaking changes.
 - **Send `store: false`.** Otherwise Google keeps the question and the answer for 1 day (free tier) or 55 days (paid tier).
 - **The free tier is not private.** Google may use what is sent there to improve its products, and people may read it.
@@ -15,15 +16,42 @@ Checked on 2026-12-28. Every page below is Google's own documentation, read on t
 |---|---|---|---|
 | `gemini-4-carbon` | No | 4.00 / 20.00 | low to high |
 | `gemini-4-neon` | No | 3.00 / 15.00 | low to xhigh |
-| **`gemini-helium`** | Yes | 1.50 / 7.50 | minimal to xhigh, default high |
-| `gemini-3.5-flash-lite` | Yes | 0.30 / 2.50 | minimal to high, default minimal |
+| `gemini-helium` | Yes | 1.50 / 7.50 | minimal to xhigh, default high |
+| `gemini-3.8-flash`, `gemini-3.6-flash` | Yes | 1.50 / 7.50 | not checked |
+| **`gemini-3.5-flash-lite`** | Yes | 0.30 / 2.50 | minimal to high, default minimal |
 
 Sources: [Choosing a model](https://aistudio.google.com/docs/choosing-a-model), [Pricing](https://aistudio.google.com/docs/pricing). Thinking tokens are billed as output.
 
-- The free tier decides it, because hosting and testing must cost nothing. That leaves Helium and Flash-Lite. Helium is the stronger of the two, and Flash-Lite is the one to compare it with in phase 3.
-- `gemini-helium` was released on 2026-12-18 and has no shutdown date. [Deprecations](https://aistudio.google.com/docs/deprecations)
+- The free tier comes first, because hosting and testing must cost nothing. Among the free models, the one that answers reliably wins. See the measurements below.
+- `gemini-3.5-flash-lite` was released on 2026-07-21 and has no shutdown date. [Deprecations](https://aistudio.google.com/docs/deprecations)
 - `gemini-flash-latest` is not used: Google swaps the model behind it, and scores would change without a change on our side. [Models](https://aistudio.google.com/docs/models#model-versions)
-- We send `thinking_level: low`, because the answer is already in the 5 Passages. This is a guess, not a measurement.
+- We send `thinking_level: low`, because the answer is already in the 5 Passages. `medium` was tried only as a way to fix the language, below.
+
+### How often each model answered
+
+Measured by sending the app's own request through `POST /ask` and straight to the API. Some requests changed one part, such as leaving out the schema, to find the cause. That made no difference: the cause is load on Google's side, and the 503 says so ("currently experiencing high demand").
+
+| Model | Requests | Answered | 503 | No reply in 45 to 60 s | 429, we sent too many | Time of an answer |
+|---|---|---|---|---|---|---|
+| `gemini-helium`, 2026-12-28 | 22 | 6 | 7 | 8 | 1 | 2 to 36 s |
+| `gemini-helium`, 2027-01-02 | 15 | 11 | 3 | 0 | 1 | 5 to 33 s, median 30 s |
+| `gemini-3.8-flash`, 2027-01-02 | 12 | 3 | 5 | 0 | 4 | 5 to 18 s |
+| `gemini-3.5-flash-lite`, both dates | 98 | 85 | 5 | 0 | 8 | 1 to 8 s |
+
+This is a small sample from one key. It says which model is usable now, not which one answers best.
+
+### The language of the answer
+
+Questions in English (and one in Japanese) to `gemini-3.5-flash-lite`, counting only requests that got an answer:
+
+| What the request says | In the right language |
+|---|---|
+| Only the system instruction: "Write the answer in the language of the question" | 1 of 9 |
+| The same, repeated after the question | 5 of 6 |
+| Only the system instruction, with `thinking_level: medium` | 11 of 12 |
+| **After the question: "the language of the question, which is not Thai"** | 12 of 12 |
+
+So our code looks for Thai letters in the question and names the language itself. Thai questions were answered in Thai every time.
 
 ## The request
 
@@ -56,6 +84,6 @@ The body is `{"error": {"code": "...", "message": "..."}}`. [API errors](https:/
 
 ## Open points
 
-1. **The request is not proven.** Google checks the key before anything else, so a made-up key says nothing about the rest. `gemini-helium` on `v1` is the least certain part: the reference pages of both versions do not list this 10-day-old model yet. If the first real call returns 404, try `v1beta`.
-2. **The free quota is not published.** Google shows it only in AI Studio.
+1. **A 503 still happens**, in 5 of 98 requests. The app has to stay useful without the LLM.
+2. **The free quota is not published.** Google shows it only in AI Studio. At one request every 1.3 seconds, the 19th got a 429.
 3. **Terms to settle before the site is public (phase 5).** An app must not be directed at people under 18, and users in the EEA, Switzerland and the UK may only be served through the paid tier. [Terms](https://aistudio.google.com/docs/terms#use-restrictions)

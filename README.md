@@ -51,7 +51,7 @@ Search compares the question with every section by meaning, using [multilingual-
 
 ## Ask a question
 
-A written answer needs your own Gemini key, which you can create for free in [Google AI Studio](https://aistudio.google.com/apikey). The model is fixed for now: `gemini-helium`.
+A written answer needs your own Gemini key, which you can create for free in [Google AI Studio](https://aistudio.google.com/apikey). The model is fixed for now: `gemini-3.5-flash-lite`.
 
 Open <http://localhost:8100/docs>, choose "Authorize" and paste the key. Then send the same question to `POST /ask`. The reply has this shape. The answer in it is an example, not a recorded reply:
 
