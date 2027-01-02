@@ -61,7 +61,7 @@ End the task by telling the user which skills ran, what was checked, and what wa
 
 **Build, one ticket per fresh session**
 
-Work in the main checkout, not a worktree: `.env`, `docs/agents/` and `.claude/skills/` are git-ignored, so a worktree has no Notion access and no project skills. Work for agy is the exception, on purpose: see "Handing work to agy".
+Work in the main checkout, not a worktree: `.env`, `docs/agents/` and `.claude/skills/` are git-ignored, so a worktree has no Notion access and no project skills.
 
 The user types `/implement` with the ticket title. Then, in this order:
 
@@ -88,28 +88,27 @@ The user types `/implement` with the ticket title. Then, in this order:
 
 **Claude prepares**
 
-1. `git worktree add --no-track -b <branch> ../RAGOps-Box-<slug> origin/main`. Start from the current branch instead if the work builds on it. The new folder has no git-ignored files, so no key, no Notion IDs and no `knowledge-profile/`, and the two agents never edit the same files.
-2. Write `HANDOFF.md` in the root of that folder, in English. It is git-ignored. It has to make sense without the chat and without Notion, so copy what matters and never link to Notion:
+1. Commit your own work and switch to the branch that agy should work on. agy works in the main checkout too, so only one agent works at a time: change nothing here until it is done.
+2. Write `HANDOFF.md` in the repo root, in English. It is git-ignored. It has to make sense without the chat and without Notion, so copy what matters and never link to Notion:
    - **Goal**: what and why, in two sentences, with the ticket title
    - **Read first**: the files that matter
    - **Scope**: what to change, and what not to touch
    - **Done when**: each criterion with the command that proves it and the output to expect
    - **Result**: left empty for agy
-3. If it belongs to a ticket, comment there that agy has it. Do not touch the same files until it is back.
-4. Give the user the two commands: `cd` to the folder, then `agy -i "Read HANDOFF.md and do what it says"`. The user starts agy, never Claude, and never with `--dangerously-skip-permissions`: its questions are for the user. If the work needs the stack running, the main one has to stop first, because both use port 8100.
+3. If it belongs to a ticket, comment there that agy has it.
+4. Give the user the command: `agy --settings .agents/agy-settings.json -i "Read HANDOFF.md and do what it says"`. The user starts agy, never Claude, and never without that file or with `--dangerously-skip-permissions`. The file turns on the sandbox and blocks `.env`, `docs/agents/` and `knowledge-profile/`. It does not cover Docker, so the user refuses any Docker command that mounts a folder (`-v`, `--mount`).
 
 **agy, when there is a `HANDOFF.md`**
 
-- It replaces "Say which skills before starting" and "Workflow". No Notion, no push, no PR, no merge, and no files outside this folder. Everything else here applies.
+- It replaces "Say which skills before starting" and "Workflow". No Notion, no commit, no push, no PR, no merge, and no files outside this folder. Everything else here applies.
 - If something is unclear or missing, write the question under Result and stop. Do not guess.
-- Commit to the branch you are on. Under Result, write what changed, each command from "Done when" with its real output, and what is not done.
+- Leave the changes uncommitted. Under Result, write what changed, each command from "Done when" with its real output, and what is not done.
 
 **Claude takes it back**, when the user says that agy is done
 
-1. Read `HANDOFF.md`. An open question goes to the user, and the work stays there until it is answered.
-2. In that folder: `docker compose --profile test down -v --rmi local`. Then, from the main checkout: `git worktree remove ../RAGOps-Box-<slug>`. Git refuses when something is not committed: look at it, do not force it.
-3. Switch to the branch in the main checkout, or merge it into yours when it is one part of the ticket you are building.
-4. Read the whole diff and run every command from "Done when" again. Result is a claim, not proof. Then carry on from step 5 of Build, and say in the report which part agy did.
+1. Read `HANDOFF.md`. An open question goes to the user first.
+2. Read the whole diff, new files included, and run every command from "Done when" again. Result is a claim, not proof.
+3. Commit, delete `HANDOFF.md` and carry on from step 5 of Build. Say in the report which part agy did.
 
 ## Keep everything in step
 

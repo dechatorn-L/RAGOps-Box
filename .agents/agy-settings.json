@@ -1,0 +1,10 @@
+{
+  "enableTerminalSandbox": true,
+  "permissions": {
+    "deny": [
+      "read_file(.env)",
+      "read_file(docs/agents/)",
+      "read_file(knowledge-profile/)"
+    ]
+  }
+}
