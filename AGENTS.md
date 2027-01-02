@@ -42,6 +42,8 @@ Before any task bigger than a question or a one-line fix, tell the user in Thai:
 
 When no skill fits, write `ไม่ใช้ skill: <เหตุผล>` instead of the first two lines. Then carry on, unless the task is ambiguous or hard to undo: in that case ask first.
 
+When part of the work fits "Handing work to agy" below, add `ส่ง agy ได้: <ส่วนไหน> - <ทำไมเหมาะ>` and wait for the user's answer about that part only.
+
 Naming a skill is not using it. Call each one with the Skill tool before the work it covers, and announce again when the kind of work changes. If a skill and this file disagree, this file wins.
 
 End the task by telling the user which skills ran, what was checked, and what was updated from "Keep everything in step" below.
@@ -59,7 +61,7 @@ End the task by telling the user which skills ran, what was checked, and what wa
 
 **Build, one ticket per fresh session**
 
-Work in the main checkout, not a worktree: `.env`, `docs/agents/` and `.claude/skills/` are git-ignored, so a worktree has no Notion access and no project skills.
+Work in the main checkout, not a worktree: `.env`, `docs/agents/` and `.claude/skills/` are git-ignored, so a worktree has no Notion access and no project skills. Work for agy is the exception, on purpose: see "Handing work to agy".
 
 The user types `/implement` with the ticket title. Then, in this order:
 
@@ -73,6 +75,41 @@ The user types `/implement` with the ticket title. Then, in this order:
 8. The user merges once the gate is green, or tells you to. Then close the ticket in Notion with the PR link and the result.
 
 **In the last ticket of a phase**: also update Status above, in the same PR, and report what was measured. After the merge, tick the phase on the project card in Notion and suggest `/to-tickets` for the next phase.
+
+## Handing work to agy
+
+`agy` is the Antigravity CLI, a second coding agent that also reads this file. Claude suggests a handoff and prepares it only after the user says yes.
+
+| Hand over | Keep in Claude |
+|---|---|
+| Work that a command can prove: tests for known cases, a refactor under existing tests, Docker, CI or Grafana config, a load test script | Anything that needs Notion, a key or `knowledge-profile/`: agy must not see them |
+| Research from primary sources, saved as a cited note | Tuning of search, chunking, prompt or model: one change at a time, in one log |
+| | The Golden Dataset, ADRs, `GLOSSARY.md` and any choice the user has not made yet |
+
+**Claude prepares**
+
+1. `git worktree add --no-track -b <branch> ../RAGOps-Box-<slug> origin/main`. Start from the current branch instead if the work builds on it. The new folder has no git-ignored files, so no key, no Notion IDs and no `knowledge-profile/`, and the two agents never edit the same files.
+2. Write `HANDOFF.md` in the root of that folder, in English. It is git-ignored. It has to make sense without the chat and without Notion, so copy what matters and never link to Notion:
+   - **Goal**: what and why, in two sentences, with the ticket title
+   - **Read first**: the files that matter
+   - **Scope**: what to change, and what not to touch
+   - **Done when**: each criterion with the command that proves it and the output to expect
+   - **Result**: left empty for agy
+3. If it belongs to a ticket, comment there that agy has it. Do not touch the same files until it is back.
+4. Give the user the two commands: `cd` to the folder, then `agy -i "Read HANDOFF.md and do what it says"`. The user starts agy, never Claude, and never with `--dangerously-skip-permissions`: its questions are for the user. If the work needs the stack running, the main one has to stop first, because both use port 8100.
+
+**agy, when there is a `HANDOFF.md`**
+
+- It replaces "Say which skills before starting" and "Workflow". No Notion, no push, no PR, no merge, and no files outside this folder. Everything else here applies.
+- If something is unclear or missing, write the question under Result and stop. Do not guess.
+- Commit to the branch you are on. Under Result, write what changed, each command from "Done when" with its real output, and what is not done.
+
+**Claude takes it back**, when the user says that agy is done
+
+1. Read `HANDOFF.md`. An open question goes to the user, and the work stays there until it is answered.
+2. In that folder: `docker compose --profile test down -v --rmi local`. Then, from the main checkout: `git worktree remove ../RAGOps-Box-<slug>`. Git refuses when something is not committed: look at it, do not force it.
+3. Switch to the branch in the main checkout, or merge it into yours when it is one part of the ticket you are building.
+4. Read the whole diff and run every command from "Done when" again. Result is a claim, not proof. Then carry on from step 5 of Build, and say in the report which part agy did.
 
 ## Keep everything in step
 
