@@ -51,6 +51,7 @@ def fake_llm():
         pytest.MonkeyPatch.context() as patch,
     ):
         patch.setenv("GEMINI_URL", "http://localhost:8002")
+        patch.setenv("GEMINI_TIMEOUT", "2")
         yield
 
 

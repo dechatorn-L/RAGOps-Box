@@ -1,8 +1,11 @@
+import logging
 import os
 import re
 
 import httpx2
 from pydantic import BaseModel
+
+logger = logging.getLogger("uvicorn.error")
 
 # There is no Qualified Model yet, so the model is fixed. Why this one, and where the facts
 # about the API come from: docs/research/gemini-api.md
@@ -70,7 +73,10 @@ def ask_gemini(question, passages, key):
                 "schema": Reply.model_json_schema(),
             },
         },
-        timeout=60,
+        # The slowest of 85 measured answers took 8 seconds.
+        # shortcut: this limits each silence, not the total, so a reply that trickles in can
+        # take longer. Use a deadline for the whole request if that ever happens
+        timeout=float(os.environ.get("GEMINI_TIMEOUT", "30")),
     )
     response.raise_for_status()
     try:
@@ -86,20 +92,70 @@ def ask_gemini(question, passages, key):
     return Reply.model_validate_json(text)
 
 
+def explain(error):
+    """Say whether to fix something or wait. Never repeat the error: it can hold the key."""
+    status = None
+    if isinstance(error, httpx2.HTTPStatusError):
+        status = error.response.status_code
+    logger.warning("Gemini failed: %s", status or type(error).__name__)
+
+    # A wrong key gets a 400, like a malformed request. Only the body tells them apart.
+    # A key with a letter that no header can hold never leaves this server
+    if (
+        status in (401, 403)
+        or (status == 400 and "API_KEY_INVALID" in error.response.text)
+        or isinstance(error, UnicodeEncodeError)
+    ):
+        code = "key_rejected"
+        message = (
+            "Gemini did not accept the key. Check the key in Google AI Studio: "
+            "it may be incomplete, deleted or blocked."
+        )
+    elif status in (402, 429):
+        code = "quota_used_up"
+        message = (
+            "The quota of this key is used up. Try again in a minute. If that does not "
+            "help, the daily quota comes back at midnight Pacific time. On a paid key, "
+            "check the credit in Google AI Studio."
+        )
+    elif isinstance(error, httpx2.TimeoutException):
+        code = "too_slow"
+        message = "Gemini took too long, so we stopped waiting. Try again."
+    elif isinstance(error, httpx2.TransportError) or (status and status >= 500):
+        code = "provider_down"
+        message = (
+            "Gemini has a problem or is overloaded. There is nothing to fix on your "
+            "side. Try again in a few minutes."
+        )
+    else:
+        code = "no_usable_answer"
+        message = "Gemini did not return a usable answer. Try again."
+    return {"code": code, "message": message}
+
+
 def answer(question, passages, key):
     """Return an answer with checked Citations, or None and the closest Passages."""
-    reply = ask_gemini(question, passages, key)
+    nothing = {
+        "answer": None,
+        "not_found": False,
+        "citations": [],
+        "passages": passages,
+        "error": None,
+    }
+    try:
+        reply = ask_gemini(question, passages, key)
+    except (httpx2.HTTPError, ValueError) as error:
+        return nothing | {"error": explain(error)}
     cited = [
         p for number, p in enumerate(passages, start=1) if number in reply.citations
     ]
     text = reply.answer.strip()
-    shown = text and cited and not reply.not_found and not PAGE_NUMBER.search(text)
-    return {
-        "answer": text if shown else None,
-        "not_found": reply.not_found,
+    if reply.not_found or not text or not cited or PAGE_NUMBER.search(text):
+        return nothing | {"not_found": reply.not_found}
+    return nothing | {
+        "answer": text,
         "citations": [
             {name: passage[name] for name in passage if name != "text"}
-            for passage in (cited if shown else [])
+            for passage in cited
         ],
-        "passages": passages,
     }

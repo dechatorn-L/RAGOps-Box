@@ -6,11 +6,24 @@ The Visitor Key picks how it misbehaves. Any other key gets a good answer.
 
 import json
 import re
+import time
 from typing import Annotated
 
 from fastapi import FastAPI, Header, HTTPException
+from fastapi.responses import JSONResponse
 
 app = FastAPI()
+
+# The statuses and codes in docs/research/gemini-api.md
+ERRORS = {
+    "is-an-expired-key": (401, "authentication"),
+    "is-a-blocked-key": (403, "permission_denied"),
+    "has-no-credit-left": (402, "payment_required"),
+    "has-no-quota-left": (429, "quota_exceeded"),
+    "finds-gemini-broken": (500, "api_error"),
+    "finds-gemini-overloaded": (503, "service_unavailable"),
+    "sends-a-bad-request": (400, "invalid_request"),
+}
 
 # Changes to the good answer. Search finds 5 passages, so 0 and 6 are not among them
 MISBEHAVIOUR = {
@@ -65,6 +78,18 @@ def interactions(body: dict, x_goog_api_key: Annotated[str, Header()]):
     if body.get("store", True):
         # Gemini would accept this and keep the question for up to 55 days
         raise HTTPException(400, "Send store: false")
+    if x_goog_api_key == "waits-too-long":
+        time.sleep(5)
+    # A real message may repeat the key, so these always do
+    message = f"Request with {x_goog_api_key} failed"
+    if x_goog_api_key == "is-a-wrong-key":
+        # Not the documented 401, but what Gemini really sent
+        details = [{"reason": "API_KEY_INVALID"}]
+        error = {"code": 400, "message": message, "details": details}
+        return JSONResponse([{"error": error}], 400)
+    if x_goog_api_key in ERRORS:
+        status, code = ERRORS[x_goog_api_key]
+        return JSONResponse({"error": {"code": code, "message": message}}, status)
     if x_goog_api_key == "sends-no-steps":
         return {"status": "completed", "steps": None}
     good = answer(body["input"])

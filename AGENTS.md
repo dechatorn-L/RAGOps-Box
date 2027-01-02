@@ -6,7 +6,7 @@ The user communicates in Thai; reply in Thai unless asked otherwise. The user is
 
 ## Status
 
-Phase 1 in progress. The stack is decided in `docs/adr/`, the terms are in `GLOSSARY.md`, and the spec and the phase 1 tickets are in Notion. Next step: `/implement` on the next ready ticket, in a fresh session.
+Phase 1 is done: the Labour Protection Act, vector search, and answers from Gemini with checked Citations. The stack is decided in `docs/adr/`, the terms are in `GLOSSARY.md`, and the spec is in Notion. Next step: `/to-tickets` for phase 2, in a fresh session.
 
 ## Commands
 
