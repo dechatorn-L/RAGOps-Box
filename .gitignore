@@ -11,7 +11,7 @@ docs/agents/
 .claude/skills/
 .claude/settings.local.json
 
-# Work handed to another agent, in its own worktree
+# Work handed to another agent
 HANDOFF.md
 
 # Python
